@@ -7,8 +7,21 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.common.exceptions import NoSuchElementException
 from selenium.webdriver.common.by import By
+from pathlib import Path
 
-load_dotenv("phonograph.env")
+#Helper Methods
+def load_valid_states():
+
+    return_states = []
+    
+    folder = Path('phonograph/musicLibrary')
+
+    for item in folder.iterdir():
+        return_states.append(item.name[:len(item.name)-4])
+
+    return return_states
+
+load_dotenv("phonograph/phonograph.env")
 
 DISCORD_BOT_TOKEN = os.getenv("DISCORD_BOT_TOKEN")
 DISCORD_GUILD_ID = os.getenv("DISCORD_GUILD_ID")
@@ -24,8 +37,7 @@ on_start_command = R'"C:\Program Files\Google\Chrome\Application\chrome.exe" --r
 
 bot = commands.Bot(command_prefix='!', description=description, intents=intents)
 
-valid_states = ["Start", "Batsby Manor Bottom", "MAP", "The Monroe", "Drew Lawman Detective Agency", 
-                "The Scoop", "Conny's Conv.", "Black Market", "Beehive Banks", "Capstone"]
+valid_states = load_valid_states()
 
 audio_state = "nothing"
 
@@ -35,6 +47,7 @@ options.add_argument("--ignore-gpu-blocklist")
 options.add_argument("--enable-features=WebXR")
 options.add_argument("--use-gl=angle")
 options.add_experimental_option("debuggerAddress", "127.0.0.1:9222")
+
 
 #Events
 @bot.event
@@ -74,16 +87,16 @@ async def audio_controller():
     global audio_state
     try:
         html_content = driver.page_source
-        if html_content.find('class="current-page"'):
+        if html_content and 'class="current-page"' in html_content:
 
-            page = html_content[html_content.find('class="current-page"'):html_content.find('class="current-page"')+500]
+            page = html_content[html_content.find('class="current-page"'):html_content.find('class="current-page"')+500].lower()
 
             #print(html_content)
 
             for audio_option in valid_states:
                 if audio_option in page:
                     print(audio_option)
-                    page = "musicLibrary/" + audio_option.lower() + ".mp3"
+                    page = "phonograph/musicLibrary/" + audio_option.lower() + ".mp3"
             
             channel = await bot.fetch_channel(DISCORD_AUDIO_CHANNEL_ID)
 
@@ -103,7 +116,7 @@ async def audio_controller():
                 text_channel = await bot.fetch_channel(DISCORD_BOT_CHANNEL_ID)
 
                 if text_channel:
-                    await text_channel.send(f"Scene changed processed...switching up the vibe 🎵{audio_state[13:len(audio_state)-4]}🎵")
+                    await text_channel.send(f"Scene changed processed...switching up the vibe 🎵{audio_state[24:len(audio_state)-4]}🎵")
 
             elif voice_client and page and page != audio_state:
                 source = discord.PCMVolumeTransformer(discord.FFmpegPCMAudio(page))
@@ -114,7 +127,7 @@ async def audio_controller():
                 text_channel = await bot.fetch_channel(DISCORD_BOT_CHANNEL_ID)
 
                 if text_channel:
-                    await text_channel.send(f"Scene changed processed...switching up the vibe 🎵{audio_state[13:len(audio_state)-4]}🎵")
+                    await text_channel.send(f"Scene changed processed...switching up the vibe 🎵{audio_state[24:len(audio_state)-4]}🎵")
 
     except NoSuchElementException:
         print("Can not locate roll20 page title")
