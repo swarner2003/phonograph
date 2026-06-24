@@ -81,6 +81,31 @@ async def play(ctx):
 
     await ctx.send(f'Now playing: {query[13:len(query)-4]}')
 
+@bot.command()
+async def startCombat(ctx):
+    global audio_state
+
+    channel = await bot.fetch_channel(DISCORD_AUDIO_CHANNEL_ID)
+
+    voice_client = discord.utils.get(bot.voice_clients, guild=channel.guild)
+    voice_client.stop()
+
+    query = "phonograph/musicLibrary/river combat.mp3" 
+    audio_state = "combat"
+
+    source = discord.PCMVolumeTransformer(discord.FFmpegPCMAudio(query))
+    ctx.voice_client.play(source, after=lambda e: print(f'Player error: {e}') if e else None)
+
+    await ctx.send(f'COMBAT has started')
+
+@bot.command()
+async def endCombat(ctx):
+    global audio_state
+
+    audio_state = "nothing"
+
+    await ctx.send(f'COMBAT has ended')
+
 #Tasks
 @tasks.loop(seconds=5.0)
 async def audio_controller():
@@ -118,7 +143,7 @@ async def audio_controller():
                 if text_channel:
                     await text_channel.send(f"Scene changed processed...switching up the vibe 🎵{audio_state[24:len(audio_state)-4]}🎵")
 
-            elif voice_client and page and page != audio_state:
+            elif voice_client and page and audio_state != "combat" and page != audio_state:
                 source = discord.PCMVolumeTransformer(discord.FFmpegPCMAudio(page))
                 voice_client.play(source, after=lambda e: print(f'Player error: {e}') if e else None)
 
